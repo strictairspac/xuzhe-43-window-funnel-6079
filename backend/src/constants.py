@@ -14,12 +14,21 @@ class Status(StrEnum):
     FAILED = "failed"
 
 
+class Retention(StrEnum):
+    ACTIVE = "active"
+    CLOSING = "closing"
+    PURGED = "purged"
+
+
 class Action(StrEnum):
     NEW_INPUT = "input.created"
     QUEUE = "run.queued"
     COMPLETE = "run.finished"
+    CLEANUP_START = "input.cleanup_started"
+    CLEANUP_PURGE = "input.cleanup_purged"
 
 
 WRITERS = frozenset({Role.ADMIN, Role.OPERATOR})
 LEASE_MS = 60_000
 MAX_ATTEMPTS = 3
+SYSTEM_ACTOR = "system@local"

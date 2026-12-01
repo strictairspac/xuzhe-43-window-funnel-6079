@@ -1,6 +1,6 @@
 from sqlalchemy import select
 
-from src.constants import Action
+from src.constants import Action, Retention
 from src.database import engine
 from src.encoding import checksum, new_id, now_ms
 from src.models import inputs
@@ -11,6 +11,7 @@ def create_batch(label: str, payload: dict, owner: str):
     row = {
         "id": new_id(), "label": label, "owner": owner, "payload": payload,
         "checksum": checksum(payload), "is_demo": False, "created_at_ms": now_ms(),
+        "retention": Retention.ACTIVE,
     }
     with engine.begin() as connection:
         connection.execute(inputs.insert().values(**row))

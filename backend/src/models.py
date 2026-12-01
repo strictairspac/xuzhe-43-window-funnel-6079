@@ -19,6 +19,8 @@ inputs = Table(
     Column("payload", JSON, nullable=False),
     Column("is_demo", Boolean, nullable=False),
     Column("created_at_ms", BigInteger, nullable=False),
+    Column("retention", String(16), nullable=False, default="active"),
+    Index("inputs_retention", "retention"),
 )
 runs = Table(
     "runs", metadata,

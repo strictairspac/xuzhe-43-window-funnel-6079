@@ -1,6 +1,6 @@
 from sqlalchemy import and_, or_, select
 
-from src.constants import Action, LEASE_MS, MAX_ATTEMPTS, Status
+from src.constants import Action, LEASE_MS, MAX_ATTEMPTS, Retention, Status
 from src.database import engine
 from src.encoding import checksum, new_id, now_ms
 from src.models import inputs, results, runs
@@ -10,12 +10,23 @@ from src.repositories.audit import record
 public = [column for column in runs.c if column.name not in {"claim", "lease_at_ms"}]
 
 
+class BatchClosed(Exception):
+    """批次已进入扫码清理，停止接收新核验。"""
+
+
 def enqueue(batch_id: str, actor: str):
     row = {
         "id": new_id(), "input_id": batch_id, "actor": actor,
         "status": Status.QUEUED, "attempts": 0, "created_at_ms": now_ms(),
     }
     with engine.begin() as connection:
+        retention = connection.execute(
+            select(inputs.c.retention).where(inputs.c.id == batch_id).with_for_update()
+        ).scalar_one_or_none()
+        if retention is None:
+            return None
+        if retention != Retention.ACTIVE:
+            raise BatchClosed(batch_id)
         connection.execute(runs.insert().values(**row))
         record(connection, actor, Action.QUEUE, row["id"])
     return row

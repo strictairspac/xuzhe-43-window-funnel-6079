@@ -3,6 +3,7 @@ import signal
 import threading
 
 from src.database import cache, worker_key
+from src.services.cleanup import cleanup_tick
 from src.services.execution import execute_next
 
 
@@ -32,10 +33,12 @@ def main():
         while not stopping.is_set():
             try:
                 active = execute_next()
+                cleaned = cleanup_tick()
             except Exception:
                 logger.exception("Retrying execution loop after service error")
                 active = False
-            if not active:
+                cleaned = False
+            if not active and not cleaned:
                 stopping.wait(0.35)
     finally:
         thread.join(timeout=3)
